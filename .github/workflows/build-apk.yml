@@ -1,4 +1,3 @@
-
 name: Build Afroverse FM APKs
 
 on:
@@ -44,8 +43,13 @@ jobs:
           cache-disabled: true
       - name: Extract source
         run: unzip -q Afroverse-FM-v1.5.0-Shared-Sync-Source.zip
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install Android SDK components
-        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+        run: |
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
       - name: Build web assets
         working-directory: Afroverse-FM-v1.5.0-Shared-Sync/work/afroverse-fm-project
         run: |

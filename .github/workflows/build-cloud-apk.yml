@@ -1,0 +1,53 @@
+name: Build Afroverse FM Cloud APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'afroverse-fm-android-apk-kit.zip'
+      - '.github/workflows/build-cloud-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+
+      - name: Extract Android kit
+        run: unzip -q afroverse-fm-android-apk-kit.zip
+
+      - name: Compile APK
+        working-directory: afroverse-fm-android
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify and name APK
+        run: |
+          apk=afroverse-fm-android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          mkdir -p output
+          cp "$apk" output/Afroverse-FM-Cloud.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Afroverse-FM-Cloud
+          path: output/Afroverse-FM-Cloud.apk
+          if-no-files-found: error

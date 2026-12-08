@@ -1,0 +1,59 @@
+name: Build Afroverse FM Standalone APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Afroverse-FM-Standalone-Source.zip'
+      - '.github/workflows/build-standalone-apk.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Extract standalone source
+        run: |
+          test -f Afroverse-FM-Standalone-Source.zip || { echo '::error::Upload the exact filename Afroverse-FM-Standalone-Source.zip at repository root.'; exit 1; }
+          unzip -tq Afroverse-FM-Standalone-Source.zip
+          unzip -oq Afroverse-FM-Standalone-Source.zip
+          test -f afroverse-standalone/package.json
+          test -f afroverse-standalone/firebase-applet-config.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Build local Afroverse interface
+        working-directory: afroverse-standalone
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          test -s dist/index.html
+          mkdir -p android/app/src/main/assets
+          cp -a dist/. android/app/src/main/assets/
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+      - name: Compile standalone APK
+        working-directory: afroverse-standalone/android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify packaged interface and APK signature
+        run: |
+          apk=afroverse-standalone/android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$apk" | grep 'assets/index.html'
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          mkdir -p output
+          cp "$apk" output/Afroverse-FM-Standalone.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Afroverse-FM-Standalone
+          path: output/Afroverse-FM-Standalone.apk
+          if-no-files-found: error

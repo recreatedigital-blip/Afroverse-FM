@@ -1,10 +1,10 @@
-name: Build Afroverse FM Standalone APK
+name: Build Afroverse FM Standalone Media3 APK
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'Afroverse-FM-Standalone-Source.zip'
+      - 'Afroverse-FM-Standalone-Media3-Source.zip'
       - '.github/workflows/build-standalone-apk.yml'
 permissions:
   contents: read
@@ -15,9 +15,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Extract standalone source
         run: |
-          test -f Afroverse-FM-Standalone-Source.zip || { echo '::error::Upload the exact filename Afroverse-FM-Standalone-Source.zip at repository root.'; exit 1; }
-          unzip -tq Afroverse-FM-Standalone-Source.zip
-          unzip -oq Afroverse-FM-Standalone-Source.zip
+          test -f Afroverse-FM-Standalone-Media3-Source.zip || { echo '::error::Upload the exact filename Afroverse-FM-Standalone-Media3-Source.zip at repository root.'; exit 1; }
+          unzip -tq Afroverse-FM-Standalone-Media3-Source.zip
+          unzip -oq Afroverse-FM-Standalone-Media3-Source.zip
           test -f afroverse-standalone/package.json
           test -f afroverse-standalone/firebase-applet-config.json
       - uses: actions/setup-node@v7
@@ -29,8 +29,8 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           test -s dist/index.html
-          mkdir -p android/app/src/main/assets
-          cp -a dist/. android/app/src/main/assets/
+          mkdir -p android/app/src/main/assets/www
+          cp -a dist/. android/app/src/main/assets/www/
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -44,16 +44,16 @@ jobs:
           cache-disabled: true
       - name: Compile standalone APK
         working-directory: afroverse-standalone/android
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
       - name: Verify packaged interface and APK signature
         run: |
           apk=afroverse-standalone/android/app/build/outputs/apk/debug/app-debug.apk
-          unzip -l "$apk" | grep 'assets/index.html'
+          unzip -l "$apk" | grep 'assets/www/index.html'
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
           mkdir -p output
-          cp "$apk" output/Afroverse-FM-Standalone.apk
+          cp "$apk" output/Afroverse-FM-Standalone-Media3.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: Afroverse-FM-Standalone
-          path: output/Afroverse-FM-Standalone.apk
+          name: Afroverse-FM-Standalone-Media3
+          path: output/Afroverse-FM-Standalone-Media3.apk
           if-no-files-found: error
